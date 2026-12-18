@@ -20,7 +20,7 @@ blob-uri base64 foarte lungi;
 
 bytes adăugați după ultimul tensor.
 
-Rezultatele sunt prezentate ca un rezumat cu alerte. Scopul este să te ajute să decizi dacă merită să investighezi mai atent înainte de rulare.
+Rezultatele sunt prezentate ca un rezumat cu alerte și cu „coverage” (ce a fost verificat, ce a fost incomplet, ce NU a fost verificat). Scopul este să te ajute să decizi dacă merită să investighezi mai atent înainte de rulare.
 
 GRATUIT PENTRU COMUNITATE
 Acest pachet este distribuit gratuit pentru comunitate. Poate fi folosit, copiat și adaptat liber în scopuri de verificare locală.

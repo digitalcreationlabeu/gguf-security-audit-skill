@@ -189,6 +189,42 @@ def audit_file(path, do_hash=False, max_scan_bytes=128*1024*1024):
  elif out['warnings'] or out['findings']: out['verdict']='WARN'
  else: out['verdict']='NO_KNOWN_ISSUES'
  out['safe_to_run']=False if out['verdict'] in ('ERROR','HIGH_RISK') else None
+ # Coverage: explicit checked vs not-checked scope (missing verdict is not passing).
+ scanned=out['structure'].get('scanned_metadata_string_bytes',0)
+ truncated=out['structure'].get('metadata_scan_truncated',False)
+ unknown_types=out['tensor_boundary'].get('unknown_tensor_types',[])
+ out_of_bounds=out['tensor_boundary'].get('out_of_bounds_tensors',[])
+ out['coverage']={
+  'checks_run':[
+   'gguf_header_and_structure_parse',
+   'metadata_key_value_parse',
+   'metadata_string_indicator_scan',
+   'tensor_layout_validation',
+   'tensor_boundary_calculation',
+   'trailing_bytes_scan',
+  ],
+  'metadata_string_scan':{
+   'scanned_bytes': scanned,
+   'max_scan_bytes': max_scan_bytes,
+   'complete': not truncated,
+   'note': ('INCOMPLETE: metadata string scan hit configured byte limit.' if truncated else 'Scanned metadata strings only; non-string metadata arrays are parsed for structure but not string-scanned.'),
+  },
+  'tensor_boundary':{
+   'complete': bool(out['tensor_boundary'].get('expected_file_end')) or (nt==0 and not out_of_bounds),
+   'unknown_tensor_types_count': len(unknown_types),
+   'out_of_bounds_tensor_count': len(out_of_bounds),
+   'note': ('Complete tensor-end boundary calculated.' if out['tensor_boundary'].get('expected_file_end') else
+            ('No tensors present.' if nt==0 else 'INCOMPLETE: unknown tensor types or invalid ranges prevent full tensor-end/trailing-byte proof.')),
+  },
+  'not_checked':[
+   'model execution / runtime behavior',
+   'network indicators outside scanned metadata strings',
+   'malware signatures / antivirus-style detection',
+   'semantic safety of model weights',
+   'full binary disassembly of embedded payloads',
+  ],
+  'verdict_scope':'Verdict is based only on completed static checks. NO_KNOWN_ISSUES means no known indicators in checked scope, not proof of safety.',
+ }
  return out
 
 def expand(items, recursive=False):
@@ -232,6 +268,17 @@ def main():
   for x in results:
    print(f"\nFILE: {x['file']}\nVERDICT: {x['verdict']}")
    if x.get('sha256'): print('SHA256:',x['sha256'])
+   cov=x.get('coverage') or {}
+   if cov:
+    print('VERDICT_SCOPE:', cov.get('verdict_scope',''))
+    ms=(cov.get('metadata_string_scan') or {})
+    tb=(cov.get('tensor_boundary') or {})
+    print(f"COVERAGE.metadata_string_scan: complete={ms.get('complete')} scanned_bytes={ms.get('scanned_bytes')} max_scan_bytes={ms.get('max_scan_bytes')}")
+    print(f"COVERAGE.tensor_boundary: complete={tb.get('complete')} unknown_tensor_types={tb.get('unknown_tensor_types_count')} out_of_bounds_tensors={tb.get('out_of_bounds_tensor_count')}")
+    print('COVERAGE.note:', ms.get('note',''))
+    print('COVERAGE.note:', tb.get('note',''))
+    nc=cov.get('not_checked') or []
+    if nc: print('NOT_CHECKED:', '; '.join(nc))
    for e in x.get('errors',[]): print('ERROR:',e)
    for w in x.get('warnings',[]): print('WARNING:',w)
    for fd in x.get('findings',[]): print('FINDING:',json.dumps(fd,ensure_ascii=False))

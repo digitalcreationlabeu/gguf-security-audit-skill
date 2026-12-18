@@ -18,12 +18,13 @@ Static-audit GGUF files before loading them in llama.cpp / LM Studio / Ollama / 
   - long base64-like blobs in templates
 - Trailing bytes after tensor data (hidden payloads appended past the last tensor).
 - Optional SHA-256 hash for provenance/allowlist checks.
-- Reports a verdict: `OK`, `WARN`, `HIGH_RISK`, `ERROR`.
+- Reports a verdict: `NO_KNOWN_ISSUES`, `WARN`, `HIGH_RISK`, `ERROR`.
+- Reports **coverage scope** (what was checked / incomplete / not checked). "No known indicators" is not proof of safety.
 
 ## Quick use
 
 ```powershell
-python C:\Users\user\.config\opencode\skills\gguf-security-audit\scripts\gguf_audit.py "C:\path\to\model.gguf"
+python scripts/gguf_audit.py "C:\path\to\model.gguf"
 ```
 
 Directory / glob / multiple files / JSON:
@@ -33,7 +34,7 @@ python C:\Users\user\.config\opencode\skills\gguf-security-audit\scripts\gguf_au
 python C:\Users\user\.config\opencode\skills\gguf-security-audit\scripts\gguf_audit.py "D:\models\*.gguf"
 ```
 
-Exit codes: `0` OK, `1` WARN/ERROR, `2` HIGH_RISK.
+Exit codes: `0` NO_KNOWN_ISSUES, `1` WARN, `2` HIGH_RISK, `3` ERROR.
 
 ## Workflow (recommended)
 
@@ -67,7 +68,7 @@ Exit codes: `0` OK, `1` WARN/ERROR, `2` HIGH_RISK.
 - **Trailing zero-only bytes**: WARN (often padding, but confirm).
 - **Unknown tensor types**: WARN (size computation may be incomplete); still review metadata and tail manually.
 - **Benign URL-only finding** (license/repo/source metadata): informational, not a risk by itself.
-- **OK**: no suspicious metadata patterns found and no unexpected trailing bytes; still follow safe-run rules (static scan is not a full guarantee).
+- **NO_KNOWN_ISSUES**: no known indicators found in checked scope and no unexpected trailing bytes; still follow safe-run rules (static scan is not a full guarantee). Check coverage scope for what was/wasn't checked.
 
 ## Limits
 - Static heuristic scan, not a formal proof of safety.

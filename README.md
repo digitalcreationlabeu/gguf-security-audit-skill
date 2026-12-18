@@ -18,8 +18,10 @@ Offline security audit skill for **GGUF model files**. It performs static checks
 
 
 A clear report with:
-- `PASS` / `WARN` / `FAIL`
-- Evidence for each finding
+- Verdict: `NO_KNOWN_ISSUES` / `WARN` / `HIGH_RISK` / `ERROR`
+- Evidence for each finding (path + snippet/indicators)
+- **Coverage scope**: what was checked, what was incomplete, and what was NOT checked
+- Verdict scope note: *no known indicators in checked scope is not proof of safety*
 
 
 ## Safety model
